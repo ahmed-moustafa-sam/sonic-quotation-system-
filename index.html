@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sonic - Quotation System</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js">
+    </script>
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+
+    <style>
+        /* ===== التصميم العام ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4ff;
+            direction: ltr;
+        }
+
+        body.rtl {
+            direction: rtl;
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .btn-primary {
+            @apply bg-blue-600 text-white px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-all duration-200 flex items-center gap-2;
+        }
+
+        .btn-success {
+            @apply bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-all duration-200 flex items-center gap-2;
+        }
+
+        .btn-danger {
+            @apply bg-red-500 text-white px-5 py-2.5 rounded-xl hover:bg-red-600 transition-all duration-200 flex items-center gap-2;
+        }
+
+        .btn-outline {
+            @apply border-2 border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl hover:bg-gray-50 transition-all duration-200 flex items-center gap-2;
+        }
+
+        .tab-active {
+            @apply bg-blue-600 text-white shadow-lg;
+        }
+
+        .tab-inactive {
+            @apply bg-gray-200 text-gray-700 hover:bg-gray-300;
+        }
+
+        .input-field {
+            @apply w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition;
+        }
+
+        .table-header {
+            @apply bg-gradient-to-r from-blue-600 to-indigo-600 text-white;
+        }
+
+        .table-row {
+            @apply border-b border-gray-100 hover:bg-blue-50 transition;
+        }
+
+        /* شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563eb;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ========================================================== -->
+    <!-- ================== واجهة المستخدم ========================= -->
+    <!-- ========================================================== -->
+    <div id="app" class="min-h-screen p-4 md:p-6">
+
+        <!-- ===== HEADER ===== -->
+        <header class="max-w-7xl mx-auto mb-6">
+            <div class="glass-card rounded-2xl shadow-xl p-4 md:p-6 flex flex-wrap items-center justify-between gap-4">
+
+                <!-- الشعار -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white text-xl font-bold shadow-lg">
+                        S
+                    </div>
+                    <div>
+                        <h1 id="brandTitle" class="text-xl font-bold text-gray-800">Sonic <span class="text-blue-600">Tech</span></h1>
+                        <p id="brandSub" class="text-xs text-gray-500">Quotation Management System</p>
+                    </div>
+                </div>
+
+                <!-- أزرار التبويبات + اللغة -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="showTab('dashboard')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition tab-active" data-tab="dashboard">
+                        <i class="fas fa-chart-pie"></i> <span class="tab-label">Dashboard</span>
+                    </button>
+                    <button onclick="showTab('requests')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition tab-inactive" data-tab="requests">
+                        <i class="fas fa-file-pdf"></i> <span class="tab-label">Requests</span>
+                    </button>
+                    <button onclick="showTab('suppliers')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition tab-inactive" data-tab="suppliers">
+                        <i class="fas fa-truck"></i> <span class="tab-label">Suppliers</span>
+                    </button>
+                    <button onclick="showTab('clients')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition tab-inactive" data-tab="clients">
+                        <i class="fas fa-building"></i> <span class="tab-label">Clients</span>
+                    </button>
+                    <button onclick="showTab('quotation')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition tab-inactive" data-tab="quotation">
+                        <i class="fas fa-file-invoice"></i> <span class="tab-label">Quotation</span>
+                    </button>
+
+                    <!-- زر تبديل اللغة -->
+                    <button onclick="toggleLanguage()" class="px-4 py-2 bg-gray-100 rounded-xl hover:bg-gray-200 transition text-sm font-medium flex items-center gap-2">
+                        <i class="fas fa-globe"></i>
+                        <span id="langToggle">EN</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===== المحتوى الديناميكي ===== -->
+        <div id="content" class="max-w-7xl mx-auto fade-in">
+            <!-- سيتم تحميل المحتوى هنا -->
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <footer class="max-w-7xl mx-auto mt-12 text-center text-gray-400 text-xs border-t border-gray-200 pt-6">
+            <p>© 2026 Sonic Tech - All Rights Reserved | v3.0</p>
+        </footer>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- ====================== JAVASCRIPT ========================= -->
+    <!-- ========================================================== -->
+    <script>
+        // =====================================================================
+        // 1. إعدادات اللغة (مع حفظ التفضيل في localStorage)
+        // =====================================================================
+        let currentLang = localStorage.getItem('sonic_lang') || 'en';
+
+        const translations = {
+            en: {
+                brand: 'Sonic Tech',
+                brandSub: 'Quotation Management System',
+                dashboard: 'Dashboard',
+                requests: 'Requests',
+                suppliers: 'Suppliers',
+                clients: 'Clients',
+                quotation: 'Quotation',
+                totalSuppliers: 'Total Suppliers',
+                totalClients: 'Total Clients',
+                totalRequests: 'Total Requests',
+                totalQuotations: 'Total Quotations',
+                welcome: 'Welcome to Sonic Quotation System',
+                welcomeDesc: 'Upload PDF requests, compare supplier prices, and generate professional quotations with full customization.',
+                newRequest: 'New Request',
+                createQuotation: 'Create Quotation',
+                uploadPDF: 'Upload PDF',
+                selectClient: 'Select Client...',
+                addNew: 'Add New',
+                noData: 'No data available',
+                actions: 'Actions',
+                name: 'Name',
+                contact: 'Contact',
+                phone: 'Phone',
+                company: 'Company',
+                model: 'Model',
+                description: 'Description',
+                quantity: 'Qty',
+                supplier: 'Supplier',
+                unitPrice: 'Unit Price',
+                tax: 'VAT (14%)',
+                total: 'Total',
+                grandTotal: 'Grand Total',
+                paymentTerms: 'Payment Terms',
+                deliveryTerms: 'Delivery Terms',
+                save: 'Save',
+                exportPDF: 'Export PDF',
+                addItem: 'Add Item',
+                remove: 'Remove',
+                price: 'Price',
+                vat: 'VAT',
+                subtotal: 'Subtotal',
+                totalWithVAT: 'Total with VAT',
+                processing: 'Processing...',
+                success: 'Success!',
+                error: 'Error!',
+                confirmDelete: 'Are you sure you want to delete this?',
+                quotationNumber: 'Quotation #',
+                date: 'Date',
+                validUntil: 'Valid Until',
+                clientLabel: 'Client',
+                supplierLabel: 'Supplier',
+                itemLabel: 'Item',
+                addSupplier: 'Add Supplier',
+                addClient: 'Add Client',
+                selectRequest: 'Select Request...',
+                buildQuotation: 'Build Quotation',
+                noItems: 'No items found in this request',
+                chooseClientRequest: 'Select a client and request, then click "Build Quotation"',
+                quoteItems: 'Quotation Items',
+                quoteTotal: 'Total Amount',
+                taxRate: 'Tax Rate',
+                beforeTax: 'Before Tax',
+                afterTax: 'After Tax',
+                editMode: 'Edit Mode',
+                dragToReorder: 'Drag to reorder',
+            },
+            ar: {
+                brand: 'سونيك للتقنية',
+                brandSub: 'نظام إدارة عروض الأسعار',
+                dashboard: 'لوحة التحكم',
+                requests: 'الطلبات',
+                suppliers: 'الموردين',
+                clients: 'العملاء',
+                quotation: 'عرض السعر',
+                totalSuppliers: 'إجمالي الموردين',
+                totalClients: 'إجمالي العملاء',
+                totalRequests: 'إجمالي الطلبات',
+                totalQuotations: 'إجمالي عروض الأسعار',
+                welcome: 'مرحباً بكم في نظام سونيك للعروض',
+                welcomeDesc: 'ارفع طلبات PDF، قارن أسعار الموردين، وأنشئ عروض أسعار احترافية مع تحكم كامل.',
+                newRequest: 'طلب جديد',
+                createQuotation: 'إنشاء عرض سعر',
+                uploadPDF: 'رفع PDF',
+                selectClient: 'اختر العميل...',
+                addNew: 'إضافة جديد',
+                noData: 'لا توجد بيانات',
+                actions: 'الإجراءات',
+                name: 'الاسم',
+                contact: 'جهة الاتصال',
+                phone: 'الهاتف',
+                company: 'الشركة',
+                model: 'الموديل',
+                description: 'الوصف',
+                quantity: 'الكمية',
+                supplier: 'المورد',
+                unitPrice: 'سعر الوحدة',
+                tax: 'الضريبة (14%)',
+                total: 'الإجمالي',
+                grandTotal: 'الإجمالي النهائي',
+                paymentTerms: 'سياسة الدفع',
+                deliveryTerms: 'سياسة التسليم',
+                save: 'حفظ',
+                exportPDF: 'تصدير PDF',
+                addItem: 'إضافة بند',
+                remove: 'حذف',
+                price: 'السعر',
+                vat: 'ضريبة القيمة المضافة',
+                subtotal: 'المجموع الفرعي',
+                totalWithVAT: 'المجموع مع الضريبة',
+                processing: 'جاري المعالجة...',
+                success: 'تم بنجاح!',
+                error: 'خطأ!',
+                confirmDelete: 'هل أنت متأكد من الحذف؟',
+                quotationNumber: 'عرض سعر #',
+                date: 'التاريخ',
+                validUntil: 'صالح حتى',
+                clientLabel: 'العميل',
+                supplierLabel: 'المورد',
+                itemLabel: 'البند',
+                addSupplier: 'إضافة مورد',
+                addClient: 'إضافة عميل',
+                selectRequest: 'اختر الطلب...',
+                buildQuotation: 'بناء عرض السعر',
+                noItems: 'لا توجد بنود في هذا الطلب',
+                chooseClientRequest: 'اختر عميلاً وطلباً، ثم اضغط "بناء عرض السعر"',
+                quoteItems: 'بنود عرض السعر',
+                quoteTotal: 'المبلغ الإجمالي',
+                taxRate: 'نسبة الضريبة',
+                beforeTax: 'قبل الضريبة',
+                afterTax: 'بعد الضريبة',
+                editMode: 'وضع التعديل',
+                dragToReorder: 'اسحب لإعادة الترتيب',
+            }
+        };
+
+        function t(key) {
+            return translations[currentLang][key] || key;
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            localStorage.setItem('sonic_lang', currentLang);
+            document.getElementById('langToggle').textContent = currentLang.toUpperCase();
+
+            // تغيير اتجاه الصفحة
+            if (currentLang === 'ar') {
+                document.body.classList.add('rtl');
+            } else {
+                document.body.classList.remove('rtl');
+            }
+
+            // تحديث النصوص في الهيدر
+            document.getElementById('brandTitle').innerHTML = t('brand') + ' <span class="text-blue-600">' + (currentLang === 'en' ? 'Tech' :
+                'للتقنية') + '</span>';
+            document.getElementById('brandSub').textContent = t('brandSub');
+
+            // تحديث أزرار التبويبات
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const label = btn.querySelector('.tab-label');
+                if (label) {
+                    const key = btn.dataset.tab;
+                    label.textContent = t(key);
+                }
+            });
+
+            // إعادة عرض المحتوى الحالي
+            renderContent(currentTab);
+        }
+
+        // =====================================================================
+        // 2. قاعدة البيانات (IndexedDB)
+        // =====================================================================
+        const DB_NAME = 'SonicDB';
+        const DB_VERSION = 2;
+        let db = null;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('suppliers')) {
+                        db.createObjectStore('suppliers', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('clients')) {
+                        db.createObjectStore('clients', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('products')) {
+                        db.createObjectStore('products', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('prices')) {
+                        db.createObjectStore('prices', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('requests')) {
+                        db.createObjectStore('requests', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('requestItems')) {
+                        db.createObjectStore('requestItems', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('quotations')) {
+                        db.createObjectStore('quotations', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('quotationItems')) {
+                        db.createObjectStore('quotationItems', { keyPath: 'id', autoIncrement: true });
+                    }
+                    console.log('✅ Database created');
+                };
+                req.onsuccess = (e) => { db = e.target.result;
+                    resolve(db); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        // دوال مساعدة
+        function add(store, data) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readwrite');
+                const req = tx.objectStore(store).add(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function getAll(store) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const req = tx.objectStore(store).getAll();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function get(store, id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const req = tx.objectStore(store).get(id);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function put(store, data) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readwrite');
+                const req = tx.objectStore(store).put(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function del(store, id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readwrite');
+                const req = tx.objectStore(store).delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function getByIndex(store, indexName, value) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const index = tx.objectStore(store).index(indexName);
+                const req = index.getAll(value);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // =====================================================================
+        // 3. تحليل PDF
+        // =====================================================================
+        async function extractItemsFromPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const text = await page.getTextContent();
+                fullText += text.items.map(t => t.str).join(' ') + '\n';
+            }
+
+            const lines = fullText.split('\n');
+            const items = [];
+            let current = null;
+            const modelRegex = /([A-Z0-9]{3,12}[-_]?[A-Z0-9]{2,8})/gi;
+            const qtyRegex = /(?:Qty|Quantity|عدد|كمية)\s*[:]?\s*(\d+)/i;
+            const priceRegex = /(\d+[.,]?\d*)\s*(?:SAR|USD|EGP|ريال|دولار)/i;
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                const modelMatch = trimmed.match(modelRegex);
+                if (modelMatch) {
+                    if (current) items.push(current);
+                    current = {
+                        model: modelMatch[0].toUpperCase(),
+                        description: trimmed,
+                        quantity: 1,
+                        price: null
+                    };
+                }
+                if (current) {
+                    const qty = trimmed.match(qtyRegex);
+                    if (qty) current.quantity = parseInt(qty[1]);
+                    const price = trimmed.match(priceRegex);
+                    if (price) current.price = parseFloat(price[1].replace(',', '.'));
+                }
+            }
+            if (current) items.push(current);
+
+            if (items.length === 0) {
+                items.push({
+                    model: 'DEMO-001',
+                    description: 'Demo item (PDF extraction failed)',
+                    quantity: 1,
+                    price: 100
+                });
+            }
+            return items;
+        }
+
+        // =====================================================================
+        // 4. منطق الأسعار
+        // =====================================================================
+        async function getBestPrices(items) {
+            const suppliers = await getAll('suppliers');
+            const prices = await getAll('prices');
+            const products = await getAll('products');
+            const results = [];
+
+            for (const item of items) {
+                let product = products.find(p => p.model === item.model);
+                if (!product) {
+                    const id = await add('products', {
+                        model: item.model,
+                        description: item.description || '',
+                        category: 'General'
+                    });
+                    product = await get('products', id);
+                }
+
+                const productPrices = prices.filter(p => p.productId === product.id);
+                const supplierPrices = [];
+                for (const p of productPrices) {
+                    const sup = suppliers.find(s => s.id === p.supplierId);
+                    if (sup) {
+                        supplierPrices.push({
+                            supplierId: sup.id,
+                            supplierName: sup.name,
+                            price: p.price
+                        });
+                    }
+                }
+                supplierPrices.sort((a, b) => a.price - b.price);
+
+                results.push({
+                    model: item.model,
+                    description: item.description || product.description,
+                    quantity: item.quantity || 1,
+                    allPrices: supplierPrices,
+                    bestPrice: supplierPrices.length > 0 ? supplierPrices[0] : null,
+                    productId: product.id
+                });
+            }
+            return results;
+        }
+
+        // =====================================================================
+        // 5. إدارة التبويبات
+        // =====================================================================
+        let currentTab = 'dashboard';
+
+        function showTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active', 'tab-inactive');
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('tab-active');
+                } else {
+                    btn.classList.add('tab-inactive');
+                }
+            });
+            renderContent(tabName);
+        }
+
+        // =====================================================================
+        // 6. عرض المحتوى
+        // =====================================================================
+        async function renderContent(tab) {
+            const container = document.getElementById('content');
+            container.classList.remove('fade-in');
+            setTimeout(() => container.classList.add('fade-in'), 10);
+
+            switch (tab) {
+                case 'dashboard':
+                    await renderDashboard(container);
+                    break;
+                case 'requests':
+                    await renderRequests(container);
+                    break;
+                case 'suppliers':
+                    await renderSuppliers(container);
+                    break;
+                case 'clients':
+                    await renderClients(container);
+                    break;
+                case 'quotation':
+                    await renderQuotation(container);
+                    break;
+                default:
+                    container.innerHTML = `<div class="text-center py-12 text-gray-400">${t('noData')}</div>`;
+            }
+        }
+
+        // =====================================================================
+        // 7. لوحة التحكم
+        // =====================================================================
+        async function renderDashboard(container) {
+            const suppliers = await getAll('suppliers');
+            const clients = await getAll('clients');
+            const requests = await getAll('requests');
+            const quotations = await getAll('quotations');
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-card rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">${t('totalSuppliers')}</p>
+                                <p class="text-3xl font-bold text-gray-800">${suppliers.length}</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600">
+                                <i class="fas fa-truck text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">${t('totalClients')}</p>
+                                <p class="text-3xl font-bold text-gray-800">${clients.length}</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600">
+                                <i class="fas fa-building text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">${t('totalRequests')}</p>
+                                <p class="text-3xl font-bold text-gray-800">${requests.length}</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center text-yellow-600">
+                                <i class="fas fa-file-pdf text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">${t('totalQuotations')}</p>
+                                <p class="text-3xl font-bold text-gray-800">${quotations.length}</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600">
+                                <i class="fas fa-file-invoice text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-8 shadow-lg text-center">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">🚀 ${t('welcome')}</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto">${t('welcomeDesc')}</p>
+                    <div class="flex flex-wrap justify-center gap-4 mt-6">
+                        <button onclick="showTab('requests')" class="btn-primary">
+                            <i class="fas fa-upload"></i> ${t('newRequest')}
+                        </button>
+                        <button onclick="showTab('quotation')" class="btn-success">
+                            <i class="fas fa-plus"></i> ${t('createQuotation')}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 8. الطلبات
+        // =====================================================================
+        async function renderRequests(container) {
+            const clients = await getAll('clients');
+            const requests = await getAll('requests');
+            const requestItems = await getAll('requestItems');
+
+            container.innerHTML = `
+                <div class="glass-card rounded-2xl p-6 shadow-lg mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-upload text-blue-600"></i> ${t('newRequest')}</h2>
+                    <div class="flex flex-wrap gap-4">
+                        <select id="reqClient" class="input-field flex-1 min-w-[200px]">
+                            <option value="">${t('selectClient')}</option>
+                            ${clients.map(c => `<option value="${c.id}">${c.company}</option>`).join('')}
+                        </select>
+                        <button onclick="addClientFromRequest()" class="btn-outline">
+                            <i class="fas fa-plus"></i> ${t('addClient')}
+                        </button>
+                        <input type="file" id="pdfUpload" accept=".pdf" class="hidden" />
+                        <button onclick="document.getElementById('pdfUpload').click()" class="btn-primary">
+                            <i class="fas fa-file-pdf"></i> ${t('uploadPDF')}
+                        </button>
+                    </div>
+                    <div id="uploadStatus" class="mt-4 text-sm"></div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 shadow-lg">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-list text-blue-600"></i> ${t('requests')}</h2>
+                    ${requests.length === 0 ? `
+                        <div class="text-center py-8 text-gray-400">
+                            <i class="fas fa-inbox text-4xl mb-2"></i>
+                            <p>${t('noData')}</p>
+                        </div>
+                    ` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th class="p-3 text-right">#</th>
+                                        <th class="p-3 text-right">${t('clientLabel')}</th>
+                                        <th class="p-3 text-right">${t('date')}</th>
+                                        <th class="p-3 text-right">${t('items')}</th>
+                                        <th class="p-3 text-right">${t('actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${requests.map((req, idx) => {
+                                        const client = clients.find(c => c.id === req.clientId);
+                                        const items = requestItems.filter(i => i.requestId === req.id);
+                                        return `
+                                            <tr class="table-row">
+                                                <td class="p-3">${idx + 1}</td>
+                                                <td class="p-3 font-medium">${client ? client.company : 'Unknown'}</td>
+                                                <td class="p-3">${new Date(req.uploadedAt).toLocaleDateString()}</td>
+                                                <td class="p-3">${items.length}</td>
+                                                <td class="p-3">
+                                                    <button onclick="deleteRequest(${req.id})" class="text-red-500 hover:text-red-700">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+
+            // حدث رفع PDF
+            document.getElementById('pdfUpload').addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const clientId = document.getElementById('reqClient').value;
+                if (!clientId) {
+                    document.getElementById('uploadStatus').innerHTML =
+                        `<span class="text-red-500">❌ ${t('selectClient')}</span>`;
+                    return;
+                }
+
+                const status = document.getElementById('uploadStatus');
+                status.innerHTML = `<span class="text-blue-500">⏳ ${t('processing')}</span>`;
+
+                try {
+                    const items = await extractItemsFromPDF(file);
+                    const reqId = await add('requests', {
+                        clientId: parseInt(clientId),
+                        uploadedAt: new Date().toISOString(),
+                        fileName: file.name
+                    });
+                    for (const item of items) {
+                        await add('requestItems', {
+                            requestId: reqId,
+                            model: item.model,
+                            quantity: item.quantity,
+                            description: item.description,
+                            price: item.price || null
+                        });
+                    }
+                    status.innerHTML = `<span class="text-green-500">✅ ${t('success')} (${items.length} items)</span>`;
+                    renderContent('requests');
+                } catch (error) {
+                    status.innerHTML = `<span class="text-red-500">❌ ${t('error')} ${error.message}</span>`;
+                }
+                e.target.value = '';
+            });
+        }
+
+        // =====================================================================
+        // 9. الموردين
+        // =====================================================================
+        async function renderSuppliers(container) {
+            const suppliers = await getAll('suppliers');
+
+            container.innerHTML = `
+                <div class="glass-card rounded-2xl p-6 shadow-lg mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-plus text-blue-600"></i> ${t('addSupplier')}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <input id="supName" placeholder="${t('name')}" class="input-field" />
+                        <input id="supContact" placeholder="${t('contact')}" class="input-field" />
+                        <input id="supPhone" placeholder="${t('phone')}" class="input-field" />
+                    </div>
+                    <button onclick="addSupplier()" class="btn-primary mt-4">
+                        <i class="fas fa-plus"></i> ${t('addSupplier')}
+                    </button>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 shadow-lg">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-truck text-blue-600"></i> ${t('suppliers')}</h2>
+                    ${suppliers.length === 0 ? `
+                        <div class="text-center py-8 text-gray-400">
+                            <i class="fas fa-truck text-4xl mb-2"></i>
+                            <p>${t('noData')}</p>
+                        </div>
+                    ` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th class="p-3 text-right">#</th>
+                                        <th class="p-3 text-right">${t('name')}</th>
+                                        <th class="p-3 text-right">${t('contact')}</th>
+                                        <th class="p-3 text-right">${t('phone')}</th>
+                                        <th class="p-3 text-right">${t('actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${suppliers.map((s, idx) => `
+                                        <tr class="table-row">
+                                            <td class="p-3">${idx + 1}</td>
+                                            <td class="p-3 font-medium">${s.name}</td>
+                                            <td class="p-3">${s.contact || '-'}</td>
+                                            <td class="p-3">${s.phone || '-'}</td>
+                                            <td class="p-3">
+                                                <button onclick="deleteSupplier(${s.id})" class="text-red-500 hover:text-red-700">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 10. العملاء
+        // =====================================================================
+        async function renderClients(container) {
+            const clients = await getAll('clients');
+
+            container.innerHTML = `
+                <div class="glass-card rounded-2xl p-6 shadow-lg mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-plus text-blue-600"></i> ${t('addClient')}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <input id="cliCompany" placeholder="${t('company')}" class="input-field" />
+                        <input id="cliContact" placeholder="${t('contact')}" class="input-field" />
+                        <input id="cliPhone" placeholder="${t('phone')}" class="input-field" />
+                    </div>
+                    <button onclick="addClient()" class="btn-primary mt-4">
+                        <i class="fas fa-plus"></i> ${t('addClient')}
+                    </button>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 shadow-lg">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-building text-blue-600"></i> ${t('clients')}</h2>
+                    ${clients.length === 0 ? `
+                        <div class="text-center py-8 text-gray-400">
+                            <i class="fas fa-building text-4xl mb-2"></i>
+                            <p>${t('noData')}</p>
+                        </div>
+                    ` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th class="p-3 text-right">#</th>
+                                        <th class="p-3 text-right">${t('company')}</th>
+                                        <th class="p-3 text-right">${t('contact')}</th>
+                                        <th class="p-3 text-right">${t('phone')}</th>
+                                        <th class="p-3 text-right">${t('actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${clients.map((c, idx) => `
+                                        <tr class="table-row">
+                                            <td class="p-3">${idx + 1}</td>
+                                            <td class="p-3 font-medium">${c.company}</td>
+                                            <td class="p-3">${c.contact || '-'}</td>
+                                            <td class="p-3">${c.phone || '-'}</td>
+                                            <td class="p-3">
+                                                <button onclick="deleteClient(${c.id})" class="text-red-500 hover:text-red-700">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 11. عرض السعر (الجزء الأهم)
+        // =====================================================================
+        let currentQuotationItems = [];
+        let currentQuotationId = null;
+        let currentClientId = null;
+
+        async function renderQuotation(container) {
+            const clients = await getAll('clients');
+            const requests = await getAll('requests');
+
+            container.innerHTML = `
+                <div class="glass-card rounded-2xl p-6 shadow-lg mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-file-invoice text-blue-600"></i> ${t('quotation')}</h2>
+                    <div class="flex flex-wrap gap-4 items-end">
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block text-sm text-gray-600 mb-1">${t('clientLabel')}</label>
+                            <select id="quoteClient" class="input-field">
+                                <option value="">${t('selectClient')}</option>
+                                ${clients.map(c => `<option value="${c.id}">${c.company}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block text-sm text-gray-600 mb-1">${t('requests')}</label>
+                            <select id="quoteRequest" class="input-field">
+                                <option value="">${t('selectRequest')}</option>
+                                ${requests.map(r => `<option value="${r.id}">Request #${r.id}</option>`).join('')}
+                            </select>
+                        </div>
+                        <button onclick="buildQuotation()" class="btn-success">
+                            <i class="fas fa-cogs"></i> ${t('buildQuotation')}
+                        </button>
+                        <button onclick="clearQuotation()" class="btn-outline">
+                            <i class="fas fa-undo"></i> ${t('newRequest')}
+                        </button>
+                    </div>
+                </div>
+
+                <div id="quotationBuilder" class="glass-card rounded-2xl p-6 shadow-lg">
+                    <div class="text-center py-12 text-gray-400">
+                        <i class="fas fa-file-invoice text-5xl mb-3 text-blue-300"></i>
+                        <p class="text-lg">${t('chooseClientRequest')}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 12. بناء عرض السعر (مع تحكم كامل)
+        // =====================================================================
+        async function buildQuotation() {
+            const clientId = document.getElementById('quoteClient').value;
+            const requestId = document.getElementById('quoteRequest').value;
+
+            if (!clientId || !requestId) {
+                alert(t('selectClient') + ' & ' + t('selectRequest'));
+                return;
+            }
+
+            currentClientId = parseInt(clientId);
+
+            const builder = document.getElementById('quotationBuilder');
+            try {
+                const allItems = await getAll('requestItems');
+                const requestItems = allItems.filter(i => i.requestId === parseInt(requestId));
+
+                if (requestItems.length === 0) {
+                    builder.innerHTML = `<div class="text-center py-8 text-red-500">❌ ${t('noItems')}</div>`;
+                    return;
+                }
+
+                const pricedItems = await getBestPrices(requestItems);
+
+                // حفظ عرض السعر
+                const qId = await add('quotations', {
+                    clientId: parseInt(clientId),
+                    requestId: parseInt(requestId),
+                    createdAt: new Date().toISOString(),
+                    paymentTerms: '30% advance, 70% upon delivery',
+                    deliveryTerms: '15 working days from order date',
+                    taxRate: 14,
+                    total: 0
+                });
+                currentQuotationId = qId;
+
+                // حفظ بنود عرض السعر
+                for (const item of pricedItems) {
+                    const best = item.bestPrice ? item.bestPrice.price : 0;
+                    await add('quotationItems', {
+                        quotationId: qId,
+                        productId: item.productId,
+                        model: item.model,
+                        description: item.description,
+                        quantity: item.quantity,
+                        supplierId: item.bestPrice ? item.bestPrice.supplierId : null,
+                        unitPrice: best,
+                        taxRate: 14,
+                        total: (best * 1.14) * item.quantity
+                    });
+                }
+
+                // عرض المحرر
+                await renderQuotationEditor(builder, qId, pricedItems);
+
+            } catch (error) {
+                builder.innerHTML = `<div class="text-center py-8 text-red-500">❌ ${t('error')}: ${error.message}</div>`;
+            }
+        }
+
+        // =====================================================================
+        // 13. محرر عرض السعر (تحكم كامل)
+        // =====================================================================
+        async function renderQuotationEditor(container, quotationId, items) {
+            const quotation = await get('quotations', quotationId);
+            const client = await get('clients', quotation.clientId);
+            const suppliers = await getAll('suppliers');
+
+            // حساب الإجماليات
+            let subtotal = 0;
+            const taxRate = 14;
+            const itemRows = items.map((item, idx) => {
+                const price = item.bestPrice ? item.bestPrice.price : 0;
+                const qty = item.quantity || 1;
+                const totalBeforeTax = price * qty;
+                const taxAmount = totalBeforeTax * (taxRate / 100);
+                const totalAfterTax = totalBeforeTax + taxAmount;
+                subtotal += totalBeforeTax;
+
+                return {
+                    ...item,
+                    idx,
+                    price,
+                    qty,
+                    totalBeforeTax,
+                    taxAmount,
+                    totalAfterTax,
+                    supplierId: item.bestPrice ? item.bestPrice.supplierId : null,
+                    supplierName: item.bestPrice ? item.bestPrice.supplierName : 'No supplier'
+                };
+            });
+
+            const totalTax = subtotal * (taxRate / 100);
+            const grandTotal = subtotal + totalTax;
+
+            container.innerHTML = `
+                <div id="quoteEditor" class="quotation-editor">
+
+                    <!-- رأس عرض السعر -->
+                    <div class="flex flex-wrap items-center justify-between border-b border-gray-200 pb-4 mb-4">
+                        <div class="flex items-center gap-4">
+                            <div id="logoContainer" class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-200 transition border-2 border-dashed border-gray-300"
+                                 onclick="uploadLogo(${quotationId})">
+                                <i class="fas fa-image text-2xl text-gray-400"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-800">${t('quotation')}</h3>
+                                <p class="text-sm text-gray-500">${t('quotationNumber')}${quotationId}</p>
+                            </div>
+                        </div>
+                        <div class="text-left text-sm text-gray-500">
+                            <p>${t('date')}: ${new Date().toLocaleDateString()}</p>
+                            <p>${t('validUntil')}: ${new Date(Date.now() + 30*86400000).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+
+                    <!-- العميل (قابل للتعديل) -->
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-600 mb-1">${t('clientLabel')}</label>
+                        <input id="editClientName" value="${client ? client.company : ''}" class="input-field" />
+                    </div>
+
+                    <!-- جدول البنود مع تحكم كامل -->
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm" id="quoteTable">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-2 text-right">#</th>
+                                    <th class="p-2 text-right">${t('model')}</th>
+                                    <th class="p-2 text-right">${t('description')}</th>
+                                    <th class="p-2 text-right">${t('quantity')}</th>
+                                    <th class="p-2 text-right">${t('supplier')}</th>
+                                    <th class="p-2 text-right">${t('unitPrice')}</th>
+                                    <th class="p-2 text-right">${t('subtotal')}</th>
+                                    <th class="p-2 text-right">${t('vat')} (14%)</th>
+                                    <th class="p-2 text-right">${t('totalWithVAT')}</th>
+                                    <th class="p-2 text-center">${t('actions')}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="quoteItemsBody">
+                                ${itemRows.map((row, idx) => `
+                                    <tr class="table-row" data-index="${idx}">
+                                        <td class="p-2">${idx + 1}</td>
+                                        <td class="p-2 font-mono font-bold text-blue-600">
+                                            <input value="${row.model}" class="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                                        </td>
+                                        <td class="p-2">
+                                            <input value="${row.description}" class="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                                        </td>
+                                        <td class="p-2">
+                                            <input type="number" value="${row.qty}" class="w-16 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none text-center" 
+                                                   onchange="updateQuoteRow(${idx})" />
+                                        </td>
+                                        <td class="p-2">
+                                            <select class="bg-gray-50 border border-gray-200 rounded-lg p-1 text-sm" onchange="updateQuoteRow(${idx})">
+                                                ${row.allPrices.map((sp, i) => `
+                                                    <option value="${sp.supplierId}" ${i === 0 ? 'selected' : ''}>
+                                                        ${sp.supplierName} - ${sp.price}
+                                                    </option>
+                                                `).join('')}
+                                                ${row.allPrices.length === 0 ? '<option value="">No supplier</option>' : ''}
+                                            </select>
+                                        </td>
+                                        <td class="p-2 font-bold text-green-600">
+                                            <input type="number" value="${row.price}" class="w-20 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none text-green-600 font-bold"
+                                                   onchange="updateQuoteRow(${idx})" />
+                                        </td>
+                                        <td class="p-2 font-medium">${row.totalBeforeTax.toFixed(2)}</td>
+                                        <td class="p-2 text-orange-500">${row.taxAmount.toFixed(2)}</td>
+                                        <td class="p-2 font-bold text-indigo-600">${row.totalAfterTax.toFixed(2)}</td>
+                                        <td class="p-2 text-center">
+                                            <button onclick="removeQuoteRow(${idx})" class="text-red-500 hover:text-red-700">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- زر إضافة بند -->
+                    <div class="mb-4">
+                        <button onclick="addQuoteRow()" class="btn-outline text-sm">
+                            <i class="fas fa-plus"></i> ${t('addItem')}
+                        </button>
+                    </div>
+
+                    <!-- سياسات الدفع والتسليم -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-1">${t('paymentTerms')}</label>
+                            <textarea id="editPaymentTerms" class="input-field h-20">${quotation.paymentTerms || '30% advance, 70% upon delivery'}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-1">${t('deliveryTerms')}</label>
+                            <textarea id="editDeliveryTerms" class="input-field h-20">${quotation.deliveryTerms || '15 working days from order date'}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- ملخص الإجماليات -->
+                    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <p class="text-sm opacity-80">${t('subtotal')}</p>
+                                <p class="text-2xl font-bold">${subtotal.toFixed(2)} SAR</p>
+                            </div>
+                            <div>
+                                <p class="text-sm opacity-80">${t('vat')} (14%)</p>
+                                <p class="text-2xl font-bold">${totalTax.toFixed(2)} SAR</p>
+                            </div>
+                            <div>
+                                <p class="text-sm opacity-80">${t('grandTotal')}</p>
+                                <p class="text-3xl font-extrabold">${grandTotal.toFixed(2)} SAR</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button onclick="saveQuotation(${quotationId})" class="px-5 py-2.5 bg-white text-indigo-600 rounded-xl hover:bg-gray-100 transition font-bold">
+                                    <i class="fas fa-save"></i> ${t('save')}
+                                </button>
+                                <button onclick="exportPDF(${quotationId})" class="px-5 py-2.5 bg-green-500 text-white rounded-xl hover:bg-green-600 transition font-bold">
+                                    <i class="fas fa-file-pdf"></i> ${t('exportPDF')}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- تخزين البيانات للاستخدام -->
+                    <div id="quoteData" style="display:none;" 
+                         data-items='${JSON.stringify(itemRows)}'
+                         data-quotation='${JSON.stringify(quotation)}'>
+                    </div>
+                </div>
+            `;
+
+            // حفظ البيانات في متغير عام
+            currentQuotationItems = itemRows;
+        }
+
+        // =====================================================================
+        // 14. دوال التحكم في بنود عرض السعر
+        // =====================================================================
+        function getQuoteItems() {
+            const rows = document.querySelectorAll('#quoteItemsBody tr');
+            const items = [];
+            rows.forEach((row, idx) => {
+                const inputs = row.querySelectorAll('input');
+                const select = row.querySelector('select');
+                const priceInput = inputs[3];
+                const qtyInput = inputs[2];
+                const modelInput = inputs[0];
+                const descInput = inputs[1];
+                const price = parseFloat(priceInput ? priceInput.value : 0) || 0;
+                const qty = parseFloat(qtyInput ? qtyInput.value : 1) || 1;
+                const supplierId = select ? parseInt(select.value) : null;
+                const supplierName = select ? select.options[select.selectedIndex]?.text?.split(' - ')[0] || 'Unknown' : 'Unknown';
+
+                items.push({
+                    idx,
+                    model: modelInput ? modelInput.value : '',
+                    description: descInput ? descInput.value : '',
+                    qty: qty,
+                    price: price,
+                    supplierId: supplierId,
+                    supplierName: supplierName,
+                    totalBeforeTax: price * qty,
+                    taxAmount: price * qty * 0.14,
+                    totalAfterTax: price * qty * 1.14
+                });
+            });
+            return items;
+        }
+
+        function updateQuoteRow(idx) {
+            const items = getQuoteItems();
+            const row = document.querySelector(`#quoteItemsBody tr[data-index="${idx}"]`);
+            if (!row) return;
+
+            const cells = row.querySelectorAll('td');
+            const item = items[idx] || items[0];
+            if (item) {
+                cells[6].textContent = item.totalBeforeTax.toFixed(2);
+                cells[7].textContent = item.taxAmount.toFixed(2);
+                cells[8].textContent = item.totalAfterTax.toFixed(2);
+            }
+            updateTotals();
+        }
+
+        function removeQuoteRow(idx) {
+            if (!confirm(t('confirmDelete'))) return;
+            const row = document.querySelector(`#quoteItemsBody tr[data-index="${idx}"]`);
+            if (row) {
+                row.remove();
+                // إعادة ترقيم
+                document.querySelectorAll('#quoteItemsBody tr').forEach((tr, i) => {
+                    tr.dataset.index = i;
+                    tr.querySelector('td:first-child').textContent = i + 1;
+                });
+                updateTotals();
+            }
+        }
+
+        function addQuoteRow() {
+            const tbody = document.getElementById('quoteItemsBody');
+            const idx = tbody.children.length;
+            const newRow = `
+                <tr class="table-row" data-index="${idx}">
+                    <td class="p-2">${idx + 1}</td>
+                    <td class="p-2 font-mono font-bold text-blue-600">
+                        <input value="NEW-ITEM-${idx+1}" class="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                    </td>
+                    <td class="p-2">
+                        <input value="New item" class="w-full bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                    </td>
+                    <td class="p-2">
+                        <input type="number" value="1" class="w-16 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none text-center" 
+                               onchange="updateQuoteRow(${idx})" />
+                    </td>
+                    <td class="p-2">
+                        <select class="bg-gray-50 border border-gray-200 rounded-lg p-1 text-sm" onchange="updateQuoteRow(${idx})">
+                            <option value="">No supplier</option>
+                        </select>
+                    </td>
+                    <td class="p-2 font-bold text-green-600">
+                        <input type="number" value="0" class="w-20 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none text-green-600 font-bold"
+                               onchange="updateQuoteRow(${idx})" />
+                    </td>
+                    <td class="p-2 font-medium">0.00</td>
+                    <td class="p-2 text-orange-500">0.00</td>
+                    <td class="p-2 font-bold text-indigo-600">0.00</td>
+                    <td class="p-2 text-center">
+                        <button onclick="removeQuoteRow(${idx})" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.insertAdjacentHTML('beforeend', newRow);
+            // إعادة حساب الإجماليات
+            updateTotals();
+            // تحديث الأرقام
+            document.querySelectorAll('#quoteItemsBody tr').forEach((tr, i) => {
+                tr.dataset.index = i;
+                tr.querySelector('td:first-child').textContent = i + 1;
+            });
+        }
+
+        function updateTotals() {
+            const items = getQuoteItems();
+            let subtotal = 0;
+            items.forEach(item => {
+                subtotal += item.totalBeforeTax || 0;
+            });
+            const tax = subtotal * 0.14;
+            const grand = subtotal + tax;
+
+            const footer = document.querySelector('.bg-gradient-to-r.from-indigo-600.to-purple-600');
+            if (footer) {
+                const children = footer.querySelectorAll('.flex-wrap > div');
+                if (children.length >= 3) {
+                    children[0].querySelector('.text-2xl').textContent = subtotal.toFixed(2) + ' SAR';
+                    children[1].querySelector('.text-2xl').textContent = tax.toFixed(2) + ' SAR';
+                    children[2].querySelector('.text-3xl').textContent = grand.toFixed(2) + ' SAR';
+                }
+            }
+        }
+
+        // =====================================================================
+        // 15. حفظ عرض السعر
+        // =====================================================================
+        async function saveQuotation(quotationId) {
+            try {
+                const items = getQuoteItems();
+                const paymentTerms = document.getElementById('editPaymentTerms').value;
+                const deliveryTerms = document.getElementById('editDeliveryTerms').value;
+                const clientName = document.getElementById('editClientName').value;
+
+                // تحديث بيانات العميل
+                const quotation = await get('quotations', quotationId);
+                if (quotation) {
+                    quotation.paymentTerms = paymentTerms;
+                    quotation.deliveryTerms = deliveryTerms;
+                    // حساب الإجمالي
+                    let total = 0;
+                    items.forEach(item => { total += item.totalAfterTax || 0; });
+                    quotation.total = total;
+                    await put('quotations', quotation);
+                }
+
+                // تحديث بنود عرض السعر
+                const existingItems = await getAll('quotationItems');
+                const quoteItems = existingItems.filter(i => i.quotationId === quotationId);
+                for (const item of quoteItems) {
+                    await del('quotationItems', item.id);
+                }
+                for (const item of items) {
+                    await add('quotationItems', {
+                        quotationId: quotationId,
+                        model: item.model,
+                        description: item.description,
+                        quantity: item.qty,
+                        supplierId: item.supplierId,
+                        unitPrice: item.price,
+                        taxRate: 14,
+                        total: item.totalAfterTax
+                    });
+                }
+
+                alert('✅ ' + t('success') + ' Quotation saved!');
+            } catch (error) {
+                alert('❌ ' + t('error') + ' ' + error.message);
+            }
+        }
+
+        // =====================================================================
+        // 16. تصدير PDF
+        // =====================================================================
+        async function exportPDF(quotationId) {
+            try {
+                const quotation = await get('quotations', quotationId);
+                const items = await getAll('quotationItems');
+                const quoteItems = items.filter(i => i.quotationId === quotationId);
+                const client = await get('clients', quotation.clientId);
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+
+                // العنوان
+                doc.setFontSize(24);
+                doc.setTextColor(40, 40, 100);
+                doc.text('QUOTATION', pageWidth / 2, 20, { align: 'center' });
+
+                doc.setFontSize(11);
+                doc.setTextColor(100);
+                doc.text('Sonic Tech - IT Solutions', pageWidth / 2, 28, { align: 'center' });
+
+                // معلومات
+                doc.setFontSize(10);
+                doc.setTextColor(50);
+                doc.text(`Client: ${client ? client.company : 'Unknown'}`, 20, 45);
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 52);
+                doc.text(`Quotation #${quotationId}`, 20, 59);
+                doc.text(`Valid Until: ${new Date(Date.now() + 30*86400000).toLocaleDateString()}`, 20, 66);
+
+                // جدول
+                let y = 80;
+                doc.setFontSize(9);
+                doc.setFillColor(60, 80, 180);
+                doc.rect(20, y - 4, 170, 9, 'F');
+                doc.setTextColor(255);
+                const headers = ['#', 'Model', 'Description', 'Qty', 'Unit Price', 'Subtotal', 'VAT 14%', 'Total'];
+                const positions = [22, 42, 70, 95, 115, 135, 155, 175];
+                headers.forEach((h, i) => doc.text(h, positions[i], y + 3));
+
+                y += 9;
+                let subtotal = 0;
+                doc.setTextColor(50);
+
+                for (let i = 0; i < Math.min(quoteItems.length, 18); i++) {
+                    const item = quoteItems[i];
+                    const total = item.total || 0;
+                    subtotal += total;
+
+                    doc.text(String(i + 1), 22, y + 2);
+                    doc.text((item.model || '').substring(0, 12), 42, y + 2);
+                    doc.text((item.description || '').substring(0, 20), 70, y + 2);
+                    doc.text(String(item.quantity || 0), 95, y + 2);
+                    doc.text(`${(item.unitPrice || 0).toFixed(2)}`, 115, y + 2);
+                    doc.text(`${((item.unitPrice || 0) * (item.quantity || 0)).toFixed(2)}`, 135, y + 2);
+                    doc.text(`${(((item.unitPrice || 0) * (item.quantity || 0)) * 0.14).toFixed(2)}`, 155, y + 2);
+                    doc.text(`${total.toFixed(2)}`, 175, y + 2);
+
+                    y += 8;
+                    if (y > 260) { doc.addPage();
+                        y = 20; }
+                }
+
+                // الإجمالي
+                const tax = subtotal * 0.14;
+                const grand = subtotal + tax;
+                y += 5;
+                doc.setFontSize(10);
+                doc.setTextColor(60, 80, 180);
+                doc.text(`Subtotal: ${subtotal.toFixed(2)} SAR`, 140, y + 2);
+                y += 6;
+                doc.text(`VAT (14%): ${tax.toFixed(2)} SAR`, 140, y + 2);
+                y += 6;
+                doc.setFontSize(12);
+                doc.setTextColor(40, 40, 120);
+                doc.text(`Grand Total: ${grand.toFixed(2)} SAR`, 140, y + 4);
+
+                // سياسات
+                y += 15;
+                doc.setFontSize(9);
+                doc.setTextColor(80);
+                doc.text('Payment Terms:', 20, y + 2);
+                y += 5;
+                doc.text(quotation.paymentTerms || '30% advance, 70% upon delivery', 25, y + 2);
+                y += 8;
+                doc.text('Delivery Terms:', 20, y + 2);
+                y += 5;
+                doc.text(quotation.deliveryTerms || '15 working days from order date', 25, y + 2);
+
+                doc.save(`Quotation_#${quotationId}.pdf`);
+                alert('✅ PDF exported successfully!');
+
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        // =====================================================================
+        // 17. دوال CRUD
+        // =====================================================================
+        async function addSupplier() {
+            const name = document.getElementById('supName').value.trim();
+            if (!name) { alert(t('name') + ' ' + t('error')); return; }
+            await add('suppliers', {
+                name,
+                contact: document.getElementById('supContact').value.trim(),
+                phone: document.getElementById('supPhone').value.trim()
+            });
+            renderContent('suppliers');
+        }
+
+        async function deleteSupplier(id) {
+            if (confirm(t('confirmDelete'))) { await del('suppliers', id);
+                renderContent('suppliers'); }
+        }
+
+        async function addClient() {
+            const company = document.getElementById('cliCompany').value.trim();
+            if (!company) { alert(t('company') + ' ' + t('error')); return; }
+            await add('clients', {
+                company,
+                contact: document.getElementById('cliContact').value.trim(),
+                phone: document.getElementById('cliPhone').value.trim()
+            });
+            renderContent('clients');
+        }
+
+        async function deleteClient(id) {
+            if (confirm(t('confirmDelete'))) { await del('clients', id);
+                renderContent('clients'); }
+        }
+
+        async function deleteRequest(id) {
+            if (confirm(t('confirmDelete'))) {
+                const items = await getAll('requestItems');
+                for (const item of items.filter(i => i.requestId === id)) {
+                    await del('requestItems', item.id);
+                }
+                await del('requests', id);
+                renderContent('requests');
+            }
+        }
+
+        async function addClientFromRequest() {
+            showTab('clients');
+            setTimeout(() => {
+                document.getElementById('cliCompany').focus();
+            }, 100);
+        }
+
+        function clearQuotation() {
+            currentQuotationItems = [];
+            currentQuotationId = null;
+            currentClientId = null;
+            renderContent('quotation');
+        }
+
+        async function uploadLogo(quotationId) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = async (ev) => {
+                        const q = await get('quotations', quotationId);
+                        if (q) {
+                            q.logo = ev.target.result;
+                            await put('quotations', q);
+                            const container = document.getElementById('logoContainer');
+                            if (container) {
+                                container.innerHTML =
+                                    `<img src="${ev.target.result}" class="w-full h-full object-cover rounded-xl" />`;
+                            }
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+
+        // =====================================================================
+        // 18. التهيئة
+        // =====================================================================
+        async function init() {
+            await openDB();
+
+            // بيانات افتراضية
+            const suppliers = await getAll('suppliers');
+            if (suppliers.length === 0) {
+                await add('suppliers', { name: 'Tech Solutions Ltd', contact: 'Ahmed Mohamed', phone: '+966501234567' });
+                await add('suppliers', { name: 'Smart Systems Co', contact: 'Sara Ali', phone: '+966559876543' });
+                await add('suppliers', { name: 'Advanced Computing', contact: 'Khalid Abdullah', phone: '+966567890123' });
+            }
+
+            const clients = await getAll('clients');
+            if (clients.length === 0) {
+                await add('clients', { company: 'Saudi Telecom Co', contact: 'Abdullah Al-Otaibi', phone: '+966112345678' });
+                await add('clients', { company: 'Riyadh Bank', contact: 'Fahad Al-Malki', phone: '+966118765432' });
+                await add('clients', { company: 'KACST', contact: 'Dr. Noura Al-Qahtani', phone: '+966114567890' });
+            }
+
+            const products = await getAll('products');
+            if (products.length === 0) {
+                const p1 = await add('products', { model: 'HP-PROBOOK-450', description: 'HP ProBook 450 Laptop',
+                    category: 'Hardware' });
+                const p2 = await add('products', { model: 'DELL-XPS-13', description: 'Dell XPS 13 Laptop',
+                    category: 'Hardware' });
+                const p3 = await add('products', { model: 'IBM-SERVER-X3650', description: 'IBM Server X3650',
+                    category: 'Servers' });
+                const p4 = await add('products', { model: 'CISCO-ROUTER-2900', description: 'Cisco 2900 Router',
+                    category: 'Networking' });
+                const p5 = await add('products', { model: 'ORACLE-DB-19C', description: 'Oracle Database 19c License',
+                    category: 'Software' });
+
+                const allSup = await getAll('suppliers');
+                if (allSup.length >= 3) {
+                    await add('prices', { supplierId: allSup[0].id, productId: p1, price: 3200 });
+                    await add('prices', { supplierId: allSup[1].id, productId: p1, price: 3050 });
+                    await add('prices', { supplierId: allSup[2].id, productId: p1, price: 3350 });
+                    await add('prices', { supplierId: allSup[0].id, productId: p2, price: 4500 });
+                    await add('prices', { supplierId: allSup[1].id, productId: p2, price: 4300 });
+                    await add('prices', { supplierId: allSup[0].id, productId: p3, price: 12500 });
+                    await add('prices', { supplierId: allSup[1].id, productId: p3, price: 11800 });
+                    await add('prices', { supplierId: allSup[2].id, productId: p3, price: 13200 });
+                    await add('prices', { supplierId: allSup[0].id, productId: p4, price: 2800 });
+                    await add('prices', { supplierId: allSup[1].id, productId: p4, price: 2600 });
+                    await add('prices', { supplierId: allSup[0].id, productId: p5, price: 55000 });
+                    await add('prices', { supplierId: allSup[1].id, productId: p5, price: 52000 });
+                    await add('prices', { supplierId: allSup[2].id, productId: p5, price: 58000 });
+                }
+            }
+
+            // تطبيق اللغة
+            if (currentLang === 'ar') {
+                document.body.classList.add('rtl');
+                document.getElementById('langToggle').textContent = 'AR';
+                document.getElementById('brandTitle').innerHTML = t('brand') + ' <span class="text-blue-600">للتقنية</span>';
+                document.getElementById('brandSub').textContent = t('brandSub');
+            }
+
+            showTab('dashboard');
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
